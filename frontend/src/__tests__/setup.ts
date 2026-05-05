@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom'
 
 // Mock fetch for API calls
-const originalFetch = global.fetch
+const originalFetch = globalThis.fetch
 
 interface MockResponse {
   ok: boolean
@@ -12,8 +12,8 @@ interface MockResponse {
 }
 
 export function mockFetch(responses: Record<string, MockResponse | (() => MockResponse)>) {
-  global.fetch = vi.fn((url: string) => {
-    const urlStr = url.toString()
+  globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+    const urlStr = input.toString()
     for (const [pattern, response] of Object.entries(responses)) {
       if (urlStr.includes(pattern)) {
         const res = typeof response === 'function' ? response() : response
@@ -26,11 +26,11 @@ export function mockFetch(responses: Record<string, MockResponse | (() => MockRe
       json: () => Promise.resolve({ detail: 'Not found' }),
       text: () => Promise.resolve('Not found'),
     })
-  })
+  }) as unknown as typeof fetch
 }
 
 export function restoreFetch() {
-  global.fetch = originalFetch
+  globalThis.fetch = originalFetch
 }
 
 // Reset all mocks after each test

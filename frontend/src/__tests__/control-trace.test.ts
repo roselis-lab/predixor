@@ -11,8 +11,8 @@ const threats: Threat[] = [
       {
         case_id: "c1",
         target: { kind: "node", object_type_ids: ["agent"] },
-        applicability: { all_of: [{ eq: { key: "agent_runs_in_sandbox", value: false } }] },
-        required_controls: [{ control_id: "ctrl-sandbox" }],
+        applicability: { all_of: [{ eq: { key: "agent_runs_in_sandbox", value: "false" } }] },
+        required_controls: [{ control_id: "ctrl-sandbox", rationale: "" }],
       },
     ],
     source_model: "test",

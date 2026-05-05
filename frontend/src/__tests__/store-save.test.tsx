@@ -180,7 +180,7 @@ describe('Store Save Flow', () => {
         edges: [],
       }
 
-      global.fetch = vi.fn().mockResolvedValue({
+      globalThis.fetch = vi.fn().mockResolvedValue({
         ok: true,
         json: () => Promise.resolve(mockProduct),
       })
@@ -235,7 +235,7 @@ describe('Store Save Flow', () => {
         ],
       }
 
-      global.fetch = vi.fn().mockResolvedValue({
+      globalThis.fetch = vi.fn().mockResolvedValue({
         ok: true,
         json: () => Promise.resolve(mockProduct),
       })
@@ -294,7 +294,7 @@ describe('Store Save Flow', () => {
       }
 
       let callCount = 0
-      global.fetch = vi.fn().mockImplementation(() => {
+      globalThis.fetch = vi.fn().mockImplementation(() => {
         callCount++
         if (callCount === 1) {
           // First call is loadProduct
@@ -354,7 +354,7 @@ describe('Store Save Flow', () => {
         edges: [],
       }
 
-      global.fetch = vi.fn().mockResolvedValue({
+      globalThis.fetch = vi.fn().mockResolvedValue({
         ok: true,
         json: () => Promise.resolve(mockProduct),
       })
@@ -405,7 +405,7 @@ describe('Store Save Flow', () => {
 
       let capturedBody: string | undefined
       let callCount = 0
-      global.fetch = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
+      globalThis.fetch = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
         callCount++
         if (callCount === 1) {
           return Promise.resolve({
@@ -489,7 +489,7 @@ describe('Store Save Flow', () => {
 
       let capturedBody: string | undefined
       let callCount = 0
-      global.fetch = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
+      globalThis.fetch = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
         callCount++
         if (callCount === 1) {
           return Promise.resolve({
@@ -565,7 +565,7 @@ describe('Store Save Flow', () => {
       }
 
       let callCount = 0
-      global.fetch = vi.fn().mockImplementation(() => {
+      globalThis.fetch = vi.fn().mockImplementation(() => {
         callCount++
         if (callCount === 1) {
           return Promise.resolve({

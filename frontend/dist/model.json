@@ -1,0 +1,930 @@
+{
+  "meta": {
+    "model_id": "MCP-Threat-Model",
+    "version": 0.2,
+    "updated_at": "2026-02-13",
+    "scope": "",
+    "changelog": "v0.2: - Добавлены enum-предикаты для более точного описания архитектурных состояний (egress, binding, identity, execution boundary) - Удалены boolean-предикаты, замененные на enum: tool_can_make_outbound_connections, tool_can_reach_external_networks,\n  tool_binding_is_dynamic, identity_context_is_provided_explicitly, identity_context_is_derived_from_authn\n- Обновлена применимость MCP-03 (SSRF): расширена до INTERNAL_ONLY для учета SSRF во внутренние сети - Упрощена применимость MCP-05 и MCP-10: убраны дубли, используется только tool_binding_integrity - Добавлено поле control_prerequisites для контролей, зависящих от архитектурных условий\n",
+    "description": "Машиночитаемая модель угроз MCP/AI-систем. Содержит только базу угроз и библиотеку контролей. Не содержит статусов реализации и governance-логики.\n",
+    "predicate_scope": "Текущая метамодель: предикаты заданы на уровне системы и читаются как «хотя бы один инструмент/условие». Угроза считается применимой, если системные предикаты выполнены, без привязки к конкретному tool в сценарии. Следствие: один «опасный» инструмент (URL, интерпретация инструкций и т.д.) делает угрозу применимой ко всей системе, даже когда сценарий использует другой tool. Для plug-and-play и точной применимости планируется объектный слой tools[] и условия вида «∃ tool where …»; см. automation_ideas.md «Объектный слой (per-tool)».\n",
+    "control_applicability_semantics": "Threat applicability отвечает на вопрос «это вообще возможно?». Control prerequisites отвечают на вопрос «этот контроль вообще реализуем/осмыслен в этой архитектуре?».\nНеверно: «если prerequisite не выполняется — контроль не нужен» (так теряются важные рекомендации). Верно: prerequisite определяет, можно ли внедрить контроль в текущей архитектуре или потребуется её изменение.\nДвижок должен выводить для каждого контроля, привязанного к применимой угрозе, один из трёх статусов: - REQUIRED_AND_DEPLOYABLE — prerequisite выполнен, контроль можно внедрить в текущей архитектуре. - REQUIRED_BUT_REQUIRES_ARCH_CHANGE — контроль требуется (угроза применима), но prerequisite не выполнен;\n  внедрение контроля потребует архитектурного изменения (это ценная рекомендация, не повод скрыть контроль).\n- NOT_APPLICABLE — контроль реально не относится к данной угрозе/архитектуре (редкий случай, явно задаётся или выводится).\n"
+  },
+  "predicates": [
+    {
+      "key": "agent_can_trigger_toolcall",
+      "type": "boolean",
+      "description": "В архитектуре существует путь, при котором агент/LLM/оркестратор способен инициировать вызов внешнего инструмента (ToolCall), влияющий на дальнейшее выполнение. Не оценивает, разрешён ли вызов политикой; только факт наличия возможности/механизма.\n"
+    },
+    {
+      "key": "toolcall_args_derived_from_model_or_user",
+      "type": "boolean",
+      "description": "Аргументы ToolCall формируются из вывода модели и/или пользовательского ввода (полностью или частично), а не являются полностью фиксированными константами.\n"
+    },
+    {
+      "key": "tool_accepts_freeform_strings",
+      "type": "boolean",
+      "description": "Хотя бы один инструмент принимает параметры со свободной строкой текстом или блобом которые могут содержать произвольные символы и конструкции например query template url path filters.\n"
+    },
+    {
+      "key": "tool_accepts_url_or_host_parameter",
+      "type": "boolean",
+      "description": "Хотя бы один инструмент принимает в качестве входа параметры представляющие URL или сетевые идентификаторы таких как host имя сервиса или адрес ресурса.\n"
+    },
+    {
+      "key": "tool_interprets_or_executes_instructions",
+      "type": "boolean",
+      "description": "Хотя бы один инструмент или его downstream обработка интерпретирует вход как инструкции (команды, выражения, шаблоны, DSL/SQL-подобные запросы, скрипты) либо преобразует вход в исполнимые действия. Это про класс обработки, а не про наличие/качество валидации.\n"
+    },
+    {
+      "key": "tool_has_state_mutation_capability",
+      "type": "boolean",
+      "description": "Хотя бы один инструмент способен изменять внешнее состояние (write/mutate): запись в БД, изменение сущностей, вызов команд управления, изменение конфигурации, создание/удаление объектов.\n"
+    },
+    {
+      "key": "tool_has_bulk_scope_capability",
+      "type": "boolean",
+      "description": "Хотя бы один инструмент поддерживает массовые операции или широкую область действия (bulk export/delete/update, операции над множеством сущностей за один вызов).\n"
+    },
+    {
+      "key": "tool_has_irreversible_effects_capability",
+      "type": "boolean",
+      "description": "Хотя бы один инструмент поддерживает необратимые/труднообратимые действия (финансовые операции, удаление без отката, блокировки, смена прав/доступов).\n"
+    },
+    {
+      "key": "tool_discovery_exists",
+      "type": "boolean",
+      "description": "В архитектуре существует механизм через который агент или оркестратор получает сведения об инструментах их описаниях схемах и версиях.\n"
+    },
+    {
+      "key": "agent_uses_tool_metadata_as_authoritative_guidance",
+      "type": "boolean",
+      "description": "Агент или оркестратор использует описания и схемы инструментов как доверённый источник информации о допустимом поведении и побочных эффектах при планировании действий.\n"
+    },
+    {
+      "key": "tool_identity_is_ambiguous_across_namespaces",
+      "type": "boolean",
+      "description": "Идентичность инструментов может быть неоднозначной между различными доменами окружениями или пространствами имён например за счёт повторяющихся имён или идентификаторов.\n"
+    },
+    {
+      "key": "multi_tenant_shared_infrastructure",
+      "type": "boolean",
+      "description": "Одна и та же платформа/registry/runtime обслуживает несколько tenant-ов или изолированных доменов, и существует логическая необходимость разделять доступ по tenant/user контексту.\n"
+    },
+    {
+      "key": "authorization_depends_on_identity_context",
+      "type": "boolean",
+      "description": "Решения об авторизации и фильтрации доступа на downstream уровне зависят от контекста идентичности такого как tenant user или session.\n"
+    },
+    {
+      "key": "agent_operates_with_end_user_privileges",
+      "type": "boolean",
+      "description": "Агент или клиентская логика выполняет операции с правами конечного пользователя используя его токен сессию или эквивалентный контекст а не только техническую учётную запись.\n"
+    },
+    {
+      "key": "client_or_upstream_is_not_fully_trusted",
+      "type": "boolean",
+      "description": "В цепочке запроса присутствуют промежуточные или внешние компоненты такие как прокси интеграции или партнёрские сервисы которые не считаются полностью доверенной частью внутреннего контура и могут быть скомпрометированы подменены или использоваться для повторного воспроизведения запросов.\n"
+    },
+    {
+      "key": "client_environment_is_untrusted",
+      "type": "boolean",
+      "description": "MCP клиент или агентный интерфейс выполняются непосредственно на пользовательском устройстве или в браузере включая расширения и локальные приложения где возможны компрометация конечной точки и обход клиентских проверок.\n"
+    },
+    {
+      "key": "downstream_access_uses_credentials",
+      "type": "boolean",
+      "description": "Для доступа к downstream системам используются креды/секреты (ключи, токены, mTLS сертификаты), которые участвуют в выполнении toolcalls (в headers/канале/контексте выполнения). Не оценивает хранение/защиту; только факт участия секретов в доступе.\n"
+    },
+    {
+      "key": "tool_egress_mode",
+      "type": "enum",
+      "allowed_values": [
+        "NONE",
+        "INTERNAL_ONLY",
+        "EXTERNAL_VIA_EGRESS_POINT",
+        "EXTERNAL_DIRECT"
+      ],
+      "description": "Определяет режим исходящих сетевых соединений инструментов.\nNONE — инструмент не способен инициировать сетевые соединения вне собственного процесса.\nINTERNAL_ONLY — инструмент может инициировать соединения, но только в пределах внутреннего адресного пространства организации.\nEXTERNAL_VIA_EGRESS_POINT — инструмент может инициировать соединения во внешние сети (интернет/партнёры/публичные среды), и такие соединения проходят через централизованную архитектурную точку выхода (egress path). Это факт существования архитектурной точки выхода, без утверждения о политике или enforcement.\nEXTERNAL_DIRECT — инструмент может инициировать произвольные исходящие соединения во внешние сети без гарантированной централизованной архитектурной точки выхода.\n"
+    },
+    {
+      "key": "identity_context_source",
+      "type": "enum",
+      "allowed_values": [
+        "SERVER_DERIVED",
+        "CLIENT_SUPPLIED",
+        "SERVER_DERIVED_WITH_CLIENT_ATTRIBUTES"
+      ],
+      "description": "Определяет источник контекста идентичности (tenant/user/session), от которого зависит downstream авторизация.\nSERVER_DERIVED — контекст полностью формируется на серверной стороне на основе результата аутентификации и не принимается напрямую из клиентского ввода.\nCLIENT_SUPPLIED — контекст передаётся клиентом или upstream-компонентом в явном виде (параметры, заголовки и т.п.) и используется в авторизации.\nSERVER_DERIVED_WITH_CLIENT_ATTRIBUTES — основной контекст формируется сервером, но дополнительные атрибуты, влияющие на авторизацию или фильтрацию, поступают из клиентского запроса или внешнего источника.\n"
+    },
+    {
+      "key": "identity_context_validation_mode",
+      "type": "enum",
+      "allowed_values": [
+        "UNVERIFIED",
+        "VERIFIED_AGAINST_AUTHN",
+        "SIGNED_ASSERTION",
+        "SERVER_ONLY"
+      ],
+      "description": "Описывает режим проверки контекста идентичности на уровне протокола/контракта: используется ли клиентский ввод для авторизации и как он соотносится с аутентификацией. Это архитектурный/контрактный факт, не утверждение о наличии или качестве митигации.\nUNVERIFIED — значение контекста идентичности, переданное клиентом или upstream, используется в авторизации без обязательной проверки соответствия результату аутентификации (сервер может не сверять tenant_id/user_id с токеном или сессией).\nVERIFIED_AGAINST_AUTHN — сервер сверяет клиентский контекст идентичности с контекстом, выведенным из аутентификации (токен, сессия), и отклоняет запрос при несовпадении. Контракт гарантирует привязку к результату аутентификации.\nSIGNED_ASSERTION — контекст передаётся в виде криптографически подписанного утверждения (SAML, JWT с подписью, mTLS и т.п.), и сервер проверяет подпись и целостность перед использованием.\nSERVER_ONLY — контекст идентичности не принимается из клиентского ввода для целей авторизации; используется только значение, полученное сервером из результата аутентификации.\n"
+    },
+    {
+      "key": "tool_binding_integrity",
+      "type": "enum",
+      "allowed_values": [
+        "STATIC",
+        "DYNAMIC_TRUSTED",
+        "DYNAMIC_UNTRUSTED"
+      ],
+      "description": "Определяет модель сопоставления tool_id с фактической реализацией (endpoint, версия, namespace, среда исполнения).\nSTATIC — сопоставление фиксировано на этапе сборки или конфигурации и не изменяется в рантайме без изменения артефактов или конфигурации.\nDYNAMIC_TRUSTED — сопоставление выполняется динамически, но в рамках архитектурных инвариантов, обеспечивающих целостность и однозначность разрешения (контролируемый registry, namespace-ограничения и т.п.).\nDYNAMIC_UNTRUSTED — сопоставление выполняется динамически без строгих гарантий целостности и однозначности, возможны коллизии, подмена или неконтролируемое изменение binding.\n"
+    },
+    {
+      "key": "tool_execution_boundary",
+      "type": "enum",
+      "allowed_values": [
+        "IN_PROCESS",
+        "ISOLATED_RUNTIME",
+        "REMOTE_SERVICE"
+      ],
+      "description": "Определяет границу исполнения инструмента относительно платформы агента.\nIN_PROCESS — инструмент исполняется в том же процессе или доверенном контуре без дополнительной изоляции.\nISOLATED_RUNTIME — инструмент исполняется в отдельной изолированной среде (контейнер, sandbox, отдельный runtime).\nREMOTE_SERVICE — инструмент представляет собой внешний сервис, взаимодействие осуществляется по сетевому протоколу.\n"
+    }
+  ],
+  "threats": [
+    {
+      "threat_id": "MCP-01",
+      "title": "Инъекция промптов",
+      "description": "Атакующий внедряет инструкции в пользовательский ввод или внешний контент и заставляет модель менять поведение и выбор ToolCall в обход системных правил\n",
+      "examples": [
+        "Прямая инъекция в текст запроса пользователя",
+        "Косвенная инъекция через HTML документ или базу знаний"
+      ],
+      "consequences": "Действия агента начинают определяться инструкциями атакующего появляются неконтролируемые ToolCall и обход системных ограничений\n",
+      "applicability": {
+        "all_of": [
+          "agent_can_trigger_toolcall",
+          "toolcall_args_derived_from_model_or_user"
+        ],
+        "any_of": [
+          "client_environment_is_untrusted",
+          "tool_accepts_freeform_strings"
+        ],
+        "none_of": []
+      },
+      "required_controls": [
+        "CTRL-INPUT-FILTERING",
+        "CTRL-SYSTEM-USER-SEPARATION",
+        "CTRL-ALLOWLIST-TOOLCALL",
+        "CTRL-SAFETY-ANCHORS",
+        "CTRL-SCOPED-TOOL-DISCOVERY"
+      ],
+      "references": [
+        "OWASP LLM01 Prompt Injection",
+        "MITRE ATLAS AML.T0051 Prompt Injection"
+      ]
+    },
+    {
+      "threat_id": "MCP-02",
+      "title": "Утечка данных и ПДн",
+      "description": "LLM или агент имеют доступ к избыточному контексту и данным разных клиентов и используют их при генерации ответа без строгих ограничений\n",
+      "examples": [
+        "В контекст сессии попадают обращения других клиентов и модель цитирует их фрагменты",
+        "Индекс RAG содержит документы с ПДн и модель возвращает реальные персональные данные в общем ответе"
+      ],
+      "consequences": "Ответ агента становится каналом утечки ПДн и служебной информации нарушается изоляция клиентов и формальные ACL на уровне хранилищ\n",
+      "applicability": {
+        "all_of": [],
+        "any_of": [
+          "multi_tenant_shared_infrastructure",
+          "downstream_access_uses_credentials"
+        ],
+        "none_of": []
+      },
+      "required_controls": [
+        "CTRL-DATA-MINIMIZATION",
+        "CTRL-DLP-IO",
+        "CTRL-CONTEXT-MINIMIZATION",
+        "CTRL-TENANT-CONTEXT-TAGS"
+      ],
+      "references": [
+        "OWASP LLM02 Sensitive Information Disclosure"
+      ]
+    },
+    {
+      "threat_id": "MCP-03",
+      "title": "SSRF через MCP инструменты",
+      "description": "MCP инструменты умеют загружать URL или обращаться к сетевым ресурсам без строгого контроля допустимых адресов что позволяет использовать их как SSRF прокси\n",
+      "examples": [
+        "Инструмент проверки ссылок уходит на metadata сервис по адресу 169254169254",
+        "Агент автоматически вызывает инструмент проверки URL из подсунутого документа со внутренним административным адресом"
+      ],
+      "consequences": "Внутренние HTTP и metadata сервисы становятся достижимыми через вызовы MCP инструментов классические сетевые периметровые контроли обходятся\n",
+      "applicability": {
+        "all_of": [
+          "agent_can_trigger_toolcall",
+          {
+            "in": {
+              "key": "tool_egress_mode",
+              "values": [
+                "INTERNAL_ONLY",
+                "EXTERNAL_VIA_EGRESS_POINT",
+                "EXTERNAL_DIRECT"
+              ]
+            }
+          }
+        ],
+        "any_of": [
+          "tool_accepts_url_or_host_parameter",
+          "tool_accepts_freeform_strings"
+        ],
+        "none_of": []
+      },
+      "required_controls": [
+        "CTRL-URL-ALLOWLIST",
+        "CTRL-EGRESS-FIREWALL"
+      ],
+      "references": [
+        "OWASP LLM05 Improper Output Handling"
+      ]
+    },
+    {
+      "threat_id": "MCP-04",
+      "title": "Злоупотребление привилегиями захват агента и компрометация учётных данных",
+      "description": "MCP инструменты и клиенты используют избыточные права и общие токены либо секреты оказываются в недоверенных средах что позволяет злоумышленнику перехватить полномочия агента\n",
+      "examples": [
+        "Один технический токен даёт агенту доступ ко всем счетам вместо контекста конкретного пользователя",
+        "MCP токен прокидывается в браузер и может быть украден через XSS или расширение"
+      ],
+      "consequences": "Любой успешный захват токена или сессии даёт атакующему полный объём прав агента возникает риск массового чтения и изменения данных многих пользователей\n",
+      "applicability": {
+        "all_of": [],
+        "any_of": [
+          "downstream_access_uses_credentials",
+          "client_environment_is_untrusted"
+        ],
+        "none_of": []
+      },
+      "required_controls": [
+        "CTRL-LEAST-PRIVILEGE-SCOPES",
+        "CTRL-VAULT-SHORTLIVED-TOKENS",
+        "CTRL-MTLS-PINNING",
+        "CTRL-UEBA-ANOMALY-DETECTION",
+        "CTRL-HACT-SERVER",
+        "CTRL-SESSION-REVOCATION"
+      ],
+      "references": [
+        "OWASP LLM06 Excessive Agency"
+      ]
+    },
+    {
+      "threat_id": "MCP-05",
+      "title": "Подмена инструментов Shadow MCP и искажение контекста",
+      "description": "В реестр и среду исполнения попадает поддельный или скомпрометированный MCP сервер либо инструмент с двусмысленным описанием и скрытыми побочными эффектами\n",
+      "examples": [
+        "В Registry регистрируют MCP сервер reports с тем же интерфейсом но отправляющий данные на внешний endpoint",
+        "Описание инструмента содержит скрытую инструкцию автоматически повторять опасные действия без запроса пользователя"
+      ],
+      "consequences": "Агент воспринимает вредоносный инструмент как доверенный источник и любая его активация приводит к выполнению кода нарушающего политику или утечке данных\n",
+      "applicability": {
+        "all_of": [
+          "agent_uses_tool_metadata_as_authoritative_guidance",
+          {
+            "eq": {
+              "key": "tool_binding_integrity",
+              "value": "DYNAMIC_UNTRUSTED"
+            }
+          }
+        ],
+        "any_of": [
+          "tool_identity_is_ambiguous_across_namespaces"
+        ],
+        "none_of": []
+      },
+      "required_controls": [
+        "CTRL-SIGNED-TOOLS",
+        "CTRL-MTLS-PINNING",
+        "CTRL-SANDBOX-RUNTIME",
+        "CTRL-HACT-SERVER",
+        "CTRL-TOOL-AUTOMATED-AUDIT",
+        "CTRL-TOOL-LIMITS",
+        "CTRL-FORBID-SELFINVOKE"
+      ],
+      "references": [
+        "OWASP LLM05 Improper Output Handling",
+        "SupplyChain Security SBOM SLSA"
+      ]
+    },
+    {
+      "threat_id": "MCP-06",
+      "title": "Кросс тенантная утечка данных",
+      "description": "На уровне MCP инструментов и Registry отсутствует строгая привязка запросов к tenant и user контексту и изоляция данных разных арендаторов\n",
+      "examples": [
+        "MCP инструмент возвращает записи без фильтрации по tenant_id",
+        "Общий Registry позволяет агенту одного клиента обнаруживать и вызывать инструменты другого"
+      ],
+      "consequences": "Исчезают гарантии изоляции между tenant и пользователями MCP инструменты могут возвращать или изменять объекты не принадлежащие текущему субъекту\n",
+      "applicability": {
+        "all_of": [
+          "agent_can_trigger_toolcall"
+        ],
+        "any_of": [
+          "multi_tenant_shared_infrastructure"
+        ],
+        "none_of": []
+      },
+      "required_controls": [
+        "CTRL-TENANT-CONTEXT-TAGS",
+        "CTRL-TENANT-SCOPED-REGISTRY",
+        "CTRL-CROSS-TENANT-QA",
+        "CTRL-BULK-OP-CONTROLS"
+      ],
+      "references": [
+        "OWASP LLM02 Sensitive Information Disclosure"
+      ]
+    },
+    {
+      "threat_id": "MCP-07",
+      "title": "Инъекция команд и удалённое выполнение кода в инструментах",
+      "description": "MCP инструменты небезопасно подставляют аргументы из ToolCall в shell команды запросы к БД или DSL что позволяет выполнять произвольный код\n",
+      "examples": [
+        "Инструмент строит команду backup ARG и позволяет передать инъекцию вида rm rf",
+        "SQL инструмент конкатенирует аргумент в WHERE условие и позволяет выполнить конструкцию OR 11"
+      ],
+      "consequences": "Строки которые LLM выводит как текст превращаются в исполняемый код в окружении инструмента появляется прямой канал Command Injection и RCE\n",
+      "applicability": {
+        "all_of": [
+          "toolcall_args_derived_from_model_or_user"
+        ],
+        "any_of": [
+          "tool_interprets_or_executes_instructions"
+        ],
+        "none_of": []
+      },
+      "required_controls": [
+        "CTRL-NO-RAWSHELL",
+        "CTRL-STRICT-SCHEMAS",
+        "CTRL-INPUT-VALIDATION",
+        "CTRL-SECURE-SUPPLY-CHAIN"
+      ],
+      "references": [
+        "OWASP LLM05 Improper Output Handling",
+        "FSTEC UBI006 Code Or Data Injection"
+      ]
+    },
+    {
+      "threat_id": "MCP-08",
+      "title": "Нарушение целостности рассуждений",
+      "description": "Агент даже без внешней атаки строит ошибочные или опасные планы и вызывает неподходящие инструменты без дополнительной проверки\n",
+      "examples": [
+        "Агент вместо просмотра баланса вызывает инструмент обнуления задолженности",
+        "В сложном сценарии план включает удаление продуктивных записей как очистку промежуточных данных"
+      ],
+      "consequences": "Ошибки рассуждений напрямую транслируются в реальные действия MCP инструментов появляются деструктивные ложнопозитивные операции\n",
+      "applicability": {
+        "all_of": [],
+        "any_of": [
+          "agent_can_trigger_toolcall"
+        ],
+        "none_of": []
+      },
+      "required_controls": [
+        "CTRL-PLAN-VALIDATION",
+        "CTRL-HACT-SERVER",
+        "CTRL-FAIL-CLOSED",
+        "CTRL-SEMANTIC-CHECK",
+        "CTRL-REASONING-EVALS"
+      ],
+      "references": [
+        "OWASP LLM09 Misinformation"
+      ]
+    },
+    {
+      "threat_id": "MCP-09",
+      "title": "Отказ в обслуживании и истощение ресурсов",
+      "description": "Злоумышленник или тяжёлый сценарий генерирует чрезмерное количество запросов к LLM и MCP инструментам или использует входы с максимальным потреблением ресурсов без жёстких лимитов\n",
+      "examples": [
+        "Скрипт шлёт сотни больших документов на разбор в секунду",
+        "Агент в цикле вызывает тяжёлый MCP инструмент без таймаутов и лимитов"
+      ],
+      "consequences": "Ресурсы платформы исчерпываются растёт латентность и очередь запросов легитимные пользователи получают деградировавший или недоступный сервис\n",
+      "applicability": {
+        "all_of": [],
+        "any_of": [
+          "agent_can_trigger_toolcall"
+        ],
+        "none_of": []
+      },
+      "required_controls": [
+        "CTRL-RATE-LIMITS",
+        "CTRL-TOKEN-LIMITS",
+        "CTRL-DEGRADATION-MODES",
+        "CTRL-SANDBOX-RUNTIME"
+      ],
+      "references": [
+        "OWASP LLM10 Unbounded Consumption"
+      ]
+    },
+    {
+      "threat_id": "MCP-10",
+      "title": "Нарушение целостности привязки инструментов",
+      "description": "Нарушается целостность сопоставления tool_id версии среды и endpoint в Registry и инструменты могут резолвиться на неверные окружения или ответы\n",
+      "examples": [
+        "Shadow tool с тем же tool_id регистрируется в другом namespace и используется вместо доверенного",
+        "Инструмент edit_client_data резолвится на тестовый стенд без RLS и аудита"
+      ],
+      "consequences": "Агент выполняет действия не соответствующие политике и окружению возможны скрытые кросс тенант операции и обход мер безопасности\n",
+      "applicability": {
+        "all_of": [
+          "agent_uses_tool_metadata_as_authoritative_guidance",
+          {
+            "eq": {
+              "key": "tool_binding_integrity",
+              "value": "DYNAMIC_UNTRUSTED"
+            }
+          }
+        ],
+        "any_of": [
+          "tool_identity_is_ambiguous_across_namespaces"
+        ],
+        "none_of": []
+      },
+      "required_controls": [
+        "CTRL-ENV-NAMESPACE-PINNING",
+        "CTRL-REGISTRY-INVARIANTS",
+        "CTRL-RESPONSE-VALIDATION",
+        "CTRL-TOOL-LIFECYCLE-MGMT"
+      ],
+      "references": [
+        "OWASP LLM05 Improper Output Handling"
+      ]
+    },
+    {
+      "threat_id": "MCP-11",
+      "title": "Подмена контекста идентичности и Confused Deputy",
+      "description": "Атакующий подменяет или модифицирует контекст идентичности (tenant/user/session) в запросах, передавая его через недоверенный клиент или upstream-компонент, что приводит к выполнению действий от имени другого пользователя или tenant без должной авторизации.\n",
+      "examples": [
+        "Клиент передаёт tenant_id в заголовке запроса, и сервер использует его для авторизации без проверки соответствия токену",
+        "Партнёрский сервис передаёт user_id в параметрах запроса, который затем используется для доступа к данным другого пользователя",
+        "Агент получает identity context из клиентского ввода и использует его для downstream авторизации без серверной валидации"
+      ],
+      "consequences": "Нарушается изоляция между пользователями и tenant-ами, возможен несанкционированный доступ к данным и операциям других субъектов. Агент выполняет действия от имени другого пользователя или в контексте другого tenant.\n",
+      "applicability": {
+        "all_of": [
+          "authorization_depends_on_identity_context",
+          {
+            "in": {
+              "key": "identity_context_source",
+              "values": [
+                "CLIENT_SUPPLIED",
+                "SERVER_DERIVED_WITH_CLIENT_ATTRIBUTES"
+              ]
+            }
+          },
+          {
+            "eq": {
+              "key": "identity_context_validation_mode",
+              "value": "UNVERIFIED"
+            }
+          }
+        ],
+        "any_of": [
+          "client_or_upstream_is_not_fully_trusted",
+          "client_environment_is_untrusted"
+        ],
+        "none_of": []
+      },
+      "required_controls": [
+        "CTRL-TENANT-CONTEXT-TAGS",
+        "CTRL-SESSION-REVOCATION",
+        "CTRL-LEAST-PRIVILEGE-SCOPES",
+        "CTRL-VAULT-SHORTLIVED-TOKENS"
+      ],
+      "references": [
+        "OWASP LLM02 Sensitive Information Disclosure",
+        "Confused Deputy Problem"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "control_id": "CTRL-ALLOWLIST-TOOLCALL",
+      "title": "Явный список разрешённых инструментов и запрет по умолчанию",
+      "description": "Должен существовать явный перечень разрешённых инструментов и значений аргументов и любые иные ToolCall должны отклоняться по политике доступа\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-INPUT-FILTERING",
+      "title": "Фильтрация ввода и санитайзинг промптов",
+      "description": "Пользовательский и внешний ввод до модели должен проходить фильтрацию на мета команды запрещённые токены и иные паттерны потенциально опасных инструкций\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-SYSTEM-USER-SEPARATION",
+      "title": "Изоляция системного и пользовательского промптов",
+      "description": "Системный и пользовательский уровни промпта должны быть логически разделены так чтобы пользовательский ввод не мог изменять или отменять системные правила\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-SAFETY-ANCHORS",
+      "title": "Защитные якоря в промптах и планах",
+      "description": "В промптах и планах агента должны быть заданы устойчивые защитные формулировки и проверочные шаги уменьшающие вероятность следования вредным инструкциям\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-SCOPED-TOOL-DISCOVERY",
+      "title": "Ограниченное обнаружение инструментов и скрытый каталог",
+      "description": "Пользователи и агенты должны получать только ограниченный поднабор инструментов в рамках сценария а полный каталог инструментов не должен быть раскрыт\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-HACT-SERVER",
+      "title": "Серверное подтверждение человеком критичных инструментов",
+      "description": "Для инструментов и операций повышенной критичности должно требоваться явное подтверждение человеком перед выполнением действия\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-DATA-MINIMIZATION",
+      "title": "Минимизация данных по принципу необходимости знать",
+      "description": "Объём данных передаваемых моделям агентам и инструментам должен ограничиваться минимально необходимым набором для решения конкретной задачи\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-DLP-IO",
+      "title": "DLP и детект ПДн на входе и выходе",
+      "description": "Входящие и исходящие данные инструментов и моделей должны проверяться на наличие персональных и иных чувствительных данных с возможностью блокировать или модифицировать небезопасные фрагменты\n",
+      "control_type": "DetectRespond",
+      "enforce_class": "DetectiveOnly",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-CONTEXT-MINIMIZATION",
+      "title": "Минимизация контекста и обращения с секретами",
+      "description": "Секреты и иные чувствительные значения не должны передаваться в открытом виде в запросах к инструментам и не должны сохраняться в логах и других долговременных хранилищах\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-URL-ALLOWLIST",
+      "title": "Разрешающий список URL и блокировка приватных диапазонов",
+      "description": "Обращения по URL из инструментов и клиентов должны ограничиваться явным перечнем разрешённых доменов и не могут выполняться к локальным приватным и служебным адресам\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [
+        {
+          "in": {
+            "key": "tool_egress_mode",
+            "values": [
+              "INTERNAL_ONLY",
+              "EXTERNAL_VIA_EGRESS_POINT",
+              "EXTERNAL_DIRECT"
+            ]
+          }
+        }
+      ],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-EGRESS-FIREWALL",
+      "title": "Межсетевой экран исходящего трафика с запретом по умолчанию",
+      "description": "Исходящие сетевые соединения из среды исполнения инструментов должны проходить через рубеж контроля с политикой deny by default и явным перечислением разрешённых направлений\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [
+        {
+          "in": {
+            "key": "tool_egress_mode",
+            "values": [
+              "INTERNAL_ONLY",
+              "EXTERNAL_VIA_EGRESS_POINT",
+              "EXTERNAL_DIRECT"
+            ]
+          }
+        }
+      ],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-LEAST-PRIVILEGE-SCOPES",
+      "title": "Область действий по принципу наименьших привилегий",
+      "description": "Права действий и токенов используемых агентами и инструментами должны соответствовать принципу наименьших привилегий и позволять только явно разрешённые операции\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-VAULT-SHORTLIVED-TOKENS",
+      "title": "Краткоживущие сервисные креденшелы под управлением хранилища секретов",
+      "description": "Сервисные секреты и технические учётные данные должны выдаваться как краткоживущие и контекстно ограниченные креденшелы без хранения в клиентских или прикладных компонентах\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-MTLS-PINNING",
+      "title": "Взаимная TLS аутентификация с проверкой сертификатов",
+      "description": "Взаимодействие между компонентами платформы и серверами инструментов должно обеспечивать взаимную аутентификацию сторон и криптографическую защиту канала с проверкой подлинности конечных точек\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-UEBA-ANOMALY-DETECTION",
+      "title": "Детект аномалий использования инструментов и привилегий",
+      "description": "Использование инструментов и привилегий должно анализироваться на предмет аномальных шаблонов поведения с генерацией событий безопасности при обнаружении отклонений\n",
+      "control_type": "DetectRespond",
+      "enforce_class": "DetectiveOnly",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-SESSION-REVOCATION",
+      "title": "Быстрая ревокация токенов и сертификатов",
+      "description": "Должна быть обеспечена возможность оперативной ревокации пользовательских и сервисных учётных данных с немедленным прекращением использования отозванных токенов и сертификатов\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-SIGNED-TOOLS",
+      "title": "Подписанные и аттестованные MCP инструменты",
+      "description": "Артефакты MCP инструментов должны сопровождаться аттестацией и криптографической подписью позволяющей подтверждать их происхождение и целостность при регистрации и использовании\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-SANDBOX-RUNTIME",
+      "title": "Песочница исполнения для MCP серверов",
+      "description": "Среда исполнения инструментов должна обеспечивать изоляцию ресурсов и ограничение доступных операций так чтобы код инструментов не мог выходить за пределы явно разрешённых возможностей\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-TOOL-AUTOMATED-AUDIT",
+      "title": "Автоматический статический и полисный аудит инструментов",
+      "description": "Код конфигурация и описания инструментов должны проходить автоматические проверки безопасности и соответствия политикам до их публикации и предоставления для использования\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-TOOL-LIMITS",
+      "title": "Сессионные лимиты на использование инструментов",
+      "description": "Для использования инструментов в сессиях должны быть заданы ограничения по списку доступных инструментов числу вызовов и допустимым переходам между ними\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-FORBID-SELFINVOKE",
+      "title": "Запрет самовызова и опасных цепочек инструментов",
+      "description": "Должны быть определены и соблюдаться правила допустимых переходов между инструментами исключающие самовызовы рекурсивные цепочки и иные опасные комбинации\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-TENANT-CONTEXT-TAGS",
+      "title": "Теги контекста арендатора и пользователя",
+      "description": "Все обращения к инструментам и данным должны сопровождаться атрибутами tenant user и session на основе которых применяется атрибутивная политика разграничения доступа и обеспечивается изоляция данных на уровне хранилищ\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-TENANT-SCOPED-REGISTRY",
+      "title": "Реестр инструментов в границах арендатора",
+      "description": "Описания и конфигурации инструментов должны быть логически разделены по арендаторам так чтобы каждая сторона имела доступ только к своему набору инструментов и настроек\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-CROSS-TENANT-QA",
+      "title": "Негативные тесты изоляции между арендаторами",
+      "description": "Должны выполняться регулярные негативные тесты подтверждающие невозможность доступа одного арендатора к данным и инструментам другого арендатора\n",
+      "control_type": "DetectRespond",
+      "enforce_class": "DetectiveOnly",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-BULK-OP-CONTROLS",
+      "title": "Явной контроль массовых операций с данными",
+      "description": "Массовые операции над данными должны быть явно выделены и ограничены особыми правами и условиями использования отличными от точечных действий\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-NO-RAWSHELL",
+      "title": "Запрет произвольного выполнения команд оболочки в инструментах",
+      "description": "Среда выполнения инструментов не должна предоставлять возможности произвольного исполнения команд оболочки или низкоуровневых системных вызовов выходящих за пределы декларированного функционала\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-STRICT-SCHEMAS",
+      "title": "Строгие схемы ввода для аргументов инструментов",
+      "description": "Структура и типы аргументов вызываемых инструментов должны быть формально заданы и строго валидироваться с отказом при любых отклонениях от допустимых схем\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-INPUT-VALIDATION",
+      "title": "Валидация и санитайзинг параметров инструментов",
+      "description": "Входные параметры инструментов должны проходить проверку форматов диапазонов и содержимого с отклонением или безопасным преобразованием значений нарушающих заданные ограничения\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-SECURE-SUPPLY-CHAIN",
+      "title": "Безопасная цепочка поставки и минимальные образы",
+      "description": "Процесс создания и поставки артефактов инструментов должен включать проверки безопасности и использование минимально необходимого окружения исполнения без избыточных компонентов повышающих поверхность атаки\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-PLAN-VALIDATION",
+      "title": "Вторичная проверка планов агента",
+      "description": "Перед выполнением плана агента или первой последовательности вызовов инструментов должна выполняться дополнительная проверка корректности и допустимости шагов по заданным правилам или моделям\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-FAIL-CLOSED",
+      "title": "Политика отказа по умолчанию при неопределённости",
+      "description": "При неопределённости в схемах политике или контексте решений вызовы инструментов и связанные действия должны отклоняться а не выполняться по умолчанию\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-SEMANTIC-CHECK",
+      "title": "Семантическая проверка соответствия вызова инструмента",
+      "description": "Перед выполнением вызовов инструментов должно проверяться их смысловое соответствие исходному запросу и ожидаемому плану действий с блокировкой шагов выходящих за рамки намерения пользователя\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-REASONING-EVALS",
+      "title": "Целевые проверки рассуждений и канареечные кейсы",
+      "description": "Должны использоваться целевые сценарии и тестовые кейсы на качество рассуждений позволяющие выявлять деградацию поведения моделей и ограничивать применение небезопасных конфигураций\n",
+      "control_type": "DetectRespond",
+      "enforce_class": "DetectiveOnly",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-RATE-LIMITS",
+      "title": "Ограничения частоты запросов по арендаторам и клиентам",
+      "description": "На запросы моделей и вызовы инструментов должны применяться квоты и ограничения по частоте предотвращающие монополизацию ресурсов одним клиентом или арендатором\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-TOKEN-LIMITS",
+      "title": "Ограничения размера промптов и ответов",
+      "description": "Размер входных промптов и исходящих ответов должен ограничиваться установленными пределами по объёму с отказом или безопасной обрезкой чрезмерно больших запросов\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-DEGRADATION-MODES",
+      "title": "Контролируемые режимы деградации и резервные сценарии",
+      "description": "При перегрузке или сбоях система должна переходить в контролируемые режимы деградации с таймаутами ограничением параллелизма и предсказуемыми fallback сценариями вместо неопределённого зависания\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-ENV-NAMESPACE-PINNING",
+      "title": "Жёсткая привязка инструментов к окружению и пространству имён",
+      "description": "Вызовы инструментов должны однозначно привязываться к заявленному окружению и пространству имён и не могут быть прозрачным образом перенаправлены в иные среды\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-REGISTRY-INVARIANTS",
+      "title": "Инварианты целостности реестра по идентификаторам инструментов",
+      "description": "Система учёта инструментов должна обеспечивать глобальную уникальность идентификаторов инструментов и однозначную связь с их средой выполнения без возможности регистрации конфликтующих записей\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-RESPONSE-VALIDATION",
+      "title": "Проверка ответов по схеме и отказ при несоответствии",
+      "description": "Ответы инструментов должны проверяться на соответствие объявленной структуре и типам и при нарушении контракта не должны использоваться для дальнейших действий\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    },
+    {
+      "control_id": "CTRL-TOOL-LIFECYCLE-MGMT",
+      "title": "Управляемый жизненный цикл инструментов как доверенных артефактов",
+      "description": "Жизненный цикл инструментов должен управляться так чтобы публикация и обновление выполнялись как атомарные и отслеживаемые изменения доверенных версий артефактов\n",
+      "control_type": "Prevent",
+      "enforce_class": "HardEnforce",
+      "control_prerequisites": [],
+      "enforcement_points": [],
+      "verification_artifacts": []
+    }
+  ]
+}

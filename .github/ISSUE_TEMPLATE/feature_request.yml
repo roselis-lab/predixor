@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest a new capability or improvement.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template to propose new functionality. For larger architectural
+        changes, open a discussion first so we can agree on the shape before code.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is the user trying to do that today is awkward, slow, or impossible?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How would you like it to work? UI mockup, API shape, CLI command — whatever is appropriate.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: What other approaches did you weigh, and why is your proposal better?
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links, related issues, examples from other tools, screenshots.
+    validations:
+      required: false

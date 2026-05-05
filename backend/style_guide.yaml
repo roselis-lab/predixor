@@ -1,0 +1,14 @@
+version: '1.0'
+# Style guide skeleton. The auto-sync in app/lib/style_guide.py populates
+# fields from SQLAlchemy models on first load. content_requirements / avoid /
+# instructions arrays are intentionally empty here — fill them in your private
+# fork or in internal/style-guide.yaml (which overrides this file at runtime).
+entities:
+  predicate:
+    fields: {}
+  threat:
+    fields: {}
+  threat_case:
+    fields: {}
+  control:
+    fields: {}

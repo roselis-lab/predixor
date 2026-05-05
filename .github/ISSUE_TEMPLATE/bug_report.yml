@@ -1,0 +1,72 @@
+name: Bug report
+description: Something behaves differently than expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug. Please fill in as much as you can.
+
+        **Security issues do not belong here.** See [SECURITY.md](../../SECURITY.md)
+        for the private reporting flow.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug — what you saw, what you expected.
+      placeholder: |
+        Steps to reproduce:
+        1. ...
+        2. ...
+
+        Expected: ...
+        Actual: ...
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Release tag, branch name, or commit hash.
+      placeholder: v0.1.0 / main@abc1234
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where does the bug appear?
+      multiple: true
+      options:
+        - Backend (FastAPI / API)
+        - Frontend (UI)
+        - MCP server / tools
+        - CLI (tmctl)
+        - Migrations / database
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, OS, Docker version, anything relevant.
+      placeholder: |
+        - OS: ...
+        - Docker: ...
+        - Browser: ...
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: Container logs, browser console output, screenshots — whatever helps.
+      render: shell
+    validations:
+      required: false

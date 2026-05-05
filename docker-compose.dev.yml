@@ -1,0 +1,23 @@
+# Development override — adds hot-reload by replacing the built nginx UI with
+# a Vite dev server that mounts ./frontend so file changes show up live.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+#
+# Anything not mentioned here is inherited from docker-compose.yml.
+
+services:
+  ui:
+    image: node:20-alpine
+    build: !reset null
+    working_dir: /app
+    ports:
+      - "${UI_PORT:-5173}:5173"
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8000/api/v1}
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    command: sh -c "[ -f node_modules/.package-lock.json ] || npm install; npm run dev -- --host 0.0.0.0"
+
+volumes:
+  frontend_node_modules:

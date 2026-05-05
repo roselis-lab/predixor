@@ -1,0 +1,71 @@
+# docker-compose.yml — default stack: db + api + ui (nginx-served build).
+#
+#   docker compose up                  → minimal usable stack
+#   docker compose --profile mcp up    → adds the MCP server on :8001
+#
+# For development with hot-reload, layer the dev override:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+#
+# Configuration is read from a `.env` file at the repo root. Defaults below
+# match the values that shipped before .env support, so an existing stack
+# keeps working without writing an .env file.
+
+services:
+  db:
+    image: postgres:16
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${DB_NAME:-threat_model}
+      POSTGRES_USER: ${DB_USER:-tm_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-tm_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-tm_user} -d ${DB_NAME:-threat_model}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./backend
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${DB_USER:-tm_user}:${DB_PASSWORD:-tm_password}@db:5432/${DB_NAME:-threat_model}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000/api/v1}
+    ports:
+      - "${UI_PORT:-5173}:5173"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  mcp:
+    build: ./backend
+    profiles: ["mcp"]
+    command: ["python", "-m", "app.mcp.server", "--http"]
+    ports:
+      - "${MCP_PORT:-8001}:8001"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${DB_USER:-tm_user}:${DB_PASSWORD:-tm_password}@db:5432/${DB_NAME:-threat_model}
+      MCP_HTTP_PORT: "8001"
+      MCP_HTTP_HOST: "0.0.0.0"
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

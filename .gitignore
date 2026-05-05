@@ -1,0 +1,50 @@
+# Internal content (private, methodology, products, db snapshots)
+/internal/
+**/.claude/skills/
+**/.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+
+# Node
+node_modules/
+dist/
+dist-pkg/
+
+# Database
+*.db
+*.sqlite
+*.sql
+*.sql.gz
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Worktree / superpowers / brainstorm session data
+.worktrees/
+.superpowers/
+
+# Local-only operational artifacts
+/backups/
+/reports/
+/threat_model_reports/
+/_audit-output/

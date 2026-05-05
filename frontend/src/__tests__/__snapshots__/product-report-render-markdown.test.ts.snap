@@ -1,0 +1,90 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`renderMarkdown > matches snapshot for full fixture model 1`] = `
+"# AcmeBot
+## Metadata
+- **Product:** AcmeBot
+- **Version:** v2.1
+- **Description:** Customer-support agent that talks to CRM.
+- **Repository:** [https://github.com/acme/acmebot](https://github.com/acme/acmebot)
+- **Contact:** platform@acme.com
+- **Assessor:** Alice
+- **Assessed at:** 2026-05-01
+- **Created at:** 2026-04-15
+- **Generated at:** 2026-05-04
+- **Product ID:** \`prod-acme-1\`
+
+**Comment:**
+
+Scope: MVP only.
+
+## Architecture
+### Agents (1)
+#### Support Agent
+| Field | Value | Description | Source |
+|---|---|---|---|
+| Description | Customer-facing | | Owned by squad-x |
+| User Input | DIRECT | accepts free-text | config inspection |
+| Uses RAG | Yes |  |  |
+
+**Outgoing connections:**
+*To Information systems (1):*
+| Target | Channel |
+|---|---|
+| CRM | API |
+
+### Information systems (1)
+#### CRM
+| Field | Value | Description | Source |
+|---|---|---|---|
+| Description | — | |  |
+
+## Architecture diagram
+<!-- Diagram: paste diagram.png here (downloaded separately from the Export tab) -->
+
+## Threats
+Total: 1, applicable: 1
+
+| ID | Title | Applicable cases |
+|---|---|---|
+| T-001 | Prompt injection | 1 |
+
+### T-001 — Prompt injection
+Untrusted input alters agent behavior.
+
+**Examples:**
+- DAN-style jailbreak
+- Hidden instructions
+
+**Consequences:**
+- Data leakage
+- Unauthorized action
+
+**Applicable cases (1):**
+| Case | Target | Conditions | Controls |
+|---|---|---|---|
+| T-001::direct | Support Agent | user input = DIRECT | C-001 |
+
+## Controls (1)
+> Status legend: \`[x]\` implemented · \`[ ]\` gap · \`[~]\` accepted as risk · \`[—]\` not applicable
+> Type: \`preventive\`
+
+### Mandatory — 1
+| Status | ID | Title | Description | Usage count | Type |
+|---|---|---|---|---|---|
+| \`[ ]\` | C-001 | Input filter | Strip known jailbreak patterns. | 1 | preventive |
+
+## Coverage
+| Risk level | Covered | Total |
+|---|---|---|
+| Critical | 0 | 0 |
+| High | 0 | 1 |
+| Medium | 0 | 0 |
+| Low | 0 | 0 |
+
+## Threat × Control matrix
+| Threat | Controls |
+|---|---|
+| T-001 — Prompt injection | C-001 |
+"
+`;

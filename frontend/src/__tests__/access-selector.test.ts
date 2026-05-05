@@ -275,7 +275,7 @@ describe("access-selector", () => {
     it("returns 'unknown' for unrecognized mode", () => {
       const edgeWithSelector: Edge = {
         ...edge,
-        access_selector: { selects_from: "tool", mode: "unknown_mode" } as AccessSelector,
+        access_selector: { selects_from: "tool", mode: "unknown_mode" } as unknown as AccessSelector,
       };
       expect(getAccessScopeStatus(edgeWithSelector, mockGraph)).toBe("unknown");
     });

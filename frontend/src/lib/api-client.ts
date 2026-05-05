@@ -995,6 +995,7 @@ export interface MatchedCondition {
   node_id?: string;
   node_name?: string;
   value: string | boolean;
+  scope?: "self" | "from" | "to" | "edge";
 }
 
 export interface ApplicableCaseEnhancedResponse {

@@ -18,7 +18,7 @@ Predixor analyzes architectures of AI agents, MCP servers, tools, and informatio
 systems against a predicate-based threat library. Given a product graph, Predixor<br />
 deterministically identifies which threats apply and which controls are required.
 
-<img src="docs/screenshots/01_dashboard.png" alt="Predixor dashboard" width="100%" />
+<img src="docs/screenshots/08_aegis_simulation.png" alt="Predixor architecture simulation" width="100%" />
 
 </div>
 

@@ -1,16 +1,26 @@
+<div align="center">
+
+<img src="docs/logo.png" alt="Predixor logo" width="120" />
+
 # Predixor
 
-[![CI](https://github.com/roselis-lab/predixor/actions/workflows/ci.yml/badge.svg)](https://github.com/roselis-lab/predixor/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/roselis-lab/predixor?include_prereleases&sort=semver)](https://github.com/roselis-lab/predixor/releases)
+<a href="https://github.com/roselis-lab/predixor/actions/workflows/ci.yml"><img src="https://github.com/roselis-lab/predixor/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
+<a href="https://github.com/roselis-lab/predixor/releases"><img src="https://img.shields.io/github/v/release/roselis-lab/predixor?include_prereleases&sort=semver" alt="Release" /></a>
 
-**Deterministic Threat Modeling for GenAI Architectures**
+<p>
+  <a href="https://github.com/roselis-lab/predixor">
+    <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=20&duration=3000&pause=900&color=6366F1&center=true&vCenter=true&width=720&lines=Deterministic+threat+modeling.;Predicate-based+library.;Built+for+GenAI+architectures." alt="Predixor — deterministic threat modeling for GenAI architectures" />
+  </a>
+</p>
 
-Predixor analyzes architectures of AI agents, MCP servers, tools, and information
-systems against a predicate-based threat library. Given a product graph, Predixor
+Predixor analyzes architectures of AI agents, MCP servers, tools, and information<br />
+systems against a predicate-based threat library. Given a product graph, Predixor<br />
 deterministically identifies which threats apply and which controls are required.
 
-![Predixor dashboard](docs/screenshots/01_dashboard.png)
+<img src="docs/screenshots/01_dashboard.png" alt="Predixor dashboard" width="100%" />
+
+</div>
 
 ## Features
 

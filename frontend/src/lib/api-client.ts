@@ -185,7 +185,7 @@ interface EdgeSchemaResponse {
   from_object_type: string;
   to_object_type: string;
   description?: string;
-  predicates: EdgePredicateResponse[];
+  predicates?: EdgePredicateResponse[];
 }
 
 interface ThreatLibraryResponse {
@@ -491,7 +491,7 @@ export const threatLibraryApi = {
         from_object_type: es.from_object_type as EdgeSchema["from_object_type"],
         to_object_type: es.to_object_type as EdgeSchema["to_object_type"],
         description: es.description,
-        predicates: es.predicates.map((p) => ({
+        predicates: (es.predicates ?? []).map((p) => ({
           key: p.key,
           type: p.type,
           title: p.title,
